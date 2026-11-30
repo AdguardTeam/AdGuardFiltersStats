@@ -27,20 +27,31 @@ const dedupeById = (events) => {
 /**
  * Fetch commits for the reporting window and convert them into synthetic events.
  *
- * PushEvent payloads no longer carry the commits list, and the Events API
- * returns at most the 300 most recent events, so the commit activity cannot be
- * derived from the stored events. The REST commits endpoint is the source of
- * truth for the window.
+ * The Events API returns at most the 300 most recent events, and a stored
+ * PushEvent carries its commit list only when GitHub included one, so the
+ * commit activity of the window cannot be derived from the stored events
+ * alone. The REST commits endpoint is the source of truth for the window.
  *
  * @param {object} commonRequestData Object with `owner` and `repo` strings.
  * @param {object} timePeriod Object with `since` and `until` ISO date strings.
  * @param {object} repoMeta Repository metadata object with `id` and `name` fields.
  *
  * @returns {Promise<Array<object>|null>} Synthetic PushEvents, or null when the
- * window has no lower bound or the request fails.
+ * window has no lower bound or the request fails. A null result makes the report
+ * count the stored PushEvents instead.
  */
 const fetchCommitEvents = async (commonRequestData, timePeriod, repoMeta) => {
     if (!timePeriod.since) {
+        // The commits endpoint needs a lower bound. Without it, the report
+        // counts the stored PushEvents: a push counts its own commit list
+        // when GitHub included one, and one commit otherwise. The second rule
+        // under-reports a push with several authors. Warn, so the fallback is
+        // visible.
+        logger.warn(
+            '⚠️ SINCE is not set, so the commits request is skipped. '
+            + 'Commit statistics fall back to the stored PushEvents: a push '
+            + 'counts its commit list when present, and one commit otherwise.',
+        );
         return null;
     }
     let commits;
@@ -98,7 +109,13 @@ export const prepareStats = async (collectionPath, commonRequestData, timePeriod
     let injectedEvents = [];
     let reconcileError = null;
     let reconcileTruncated = false;
-    if (process.env.RECONCILE === 'true') {
+    if (process.env.RECONCILE === 'true' && !timePeriod.since) {
+        // Reconciliation needs a lower bound: without one its walks would
+        // scan the whole history, and the report itself already covers every
+        // stored day at or before `UNTIL`.
+        logger.warn('⚠️ RECONCILE is ignored without SINCE: reconciliation needs a reporting window.');
+    }
+    if (process.env.RECONCILE === 'true' && timePeriod.since) {
         const reconciliation = await reconcileWindow(commonRequestData, timePeriod, repoMeta);
         injectedEvents = reconciliation.injectedEvents;
         reconcileError = reconciliation.error;
@@ -138,8 +155,9 @@ export const prepareStats = async (collectionPath, commonRequestData, timePeriod
     });
     const storedAndInjected = [...liveEventsWithoutSuperseded, ...injectedEvents];
     // When the REST commit list is available it replaces PushEvents entirely:
-    // a stored PushEvent carries no commit details and counts as one commit
-    // for the pusher, even when several authors contributed to the push.
+    // otherwise a push counts as one commit for the pusher when its stored
+    // event carries no commit list, even when several authors contributed to
+    // the push.
     const storedEvents = commitsAreAuthoritative
         ? storedAndInjected.filter((e) => e.type !== EVENT_TYPES.PUSH_EVENT)
         : storedAndInjected;
