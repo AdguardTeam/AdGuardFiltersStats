@@ -1,6 +1,9 @@
-import { readFile, mkdtemp, writeFile } from 'fs/promises';
+import {
+    readFile, readdir, mkdtemp, writeFile,
+} from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
+import { format } from 'date-fns';
 import {
     buildSyntheticEvents,
     reconcileWindow,
@@ -26,6 +29,11 @@ const timePeriod = { since: '2026-04-21T00:00:00Z', until: '2026-04-21T23:59:59Z
 const loadFixture = async (name) => JSON.parse(
     await readFile(path.join(__dirname, '..', 'test-files', 'reconcile', name), 'utf8'),
 );
+
+// sortEventsByDate groups events by their local date, so a test must derive
+// the day file name with the same rule. A fixed UTC date fails when the local
+// zone moves the event to another day.
+const dayFileName = (event) => `${format(new Date(event.created_at), 'yyyy-MM-dd')}.jsonl`;
 
 describe('buildSyntheticEvents', () => {
     it('builds a closed IssuesEvent for each non-null closed_by', async () => {
@@ -93,19 +101,6 @@ describe('buildSyntheticEvents', () => {
 describe('mergeSyntheticEventsIntoCollection', () => {
     it('writes new synthetic events to the right dated jsonl file and dedupes', async () => {
         const dir = await mkdtemp(path.join(tmpdir(), 'merge-'));
-        // Pre-existing live event in 2026-04-21.jsonl that must not be duplicated
-        const liveEvent = {
-            id: 'live-1',
-            type: 'IssuesEvent',
-            created_at: '2026-04-21T05:00:00Z',
-            actor: { login: 'alice' },
-            payload: { action: 'closed', issue: { labels: [] } },
-        };
-        await writeFile(
-            path.join(dir, '2026-04-21.jsonl'),
-            `${JSON.stringify(liveEvent)}\n`,
-        );
-
         const synthetic = [
             // New event — should be added
             {
@@ -125,9 +120,24 @@ describe('mergeSyntheticEventsIntoCollection', () => {
             },
         ];
 
+        // The merge writes to the day file of the synthetic event, so the
+        // pre-existing live event goes to that same file and must not be
+        // duplicated.
+        const dayFile = path.join(dir, dayFileName(synthetic[0]));
+        const liveEvent = {
+            id: 'live-1',
+            type: 'IssuesEvent',
+            created_at: '2026-04-21T05:00:00Z',
+            actor: { login: 'alice' },
+            payload: { action: 'closed', issue: { labels: [] } },
+        };
+        await writeFile(dayFile, `${JSON.stringify(liveEvent)}\n`);
+
         await mergeSyntheticEventsIntoCollection(dir, synthetic);
 
-        const lines = (await readFile(path.join(dir, '2026-04-21.jsonl'), 'utf8'))
+        // A different naming rule in the code must not pass unnoticed.
+        expect(await readdir(dir)).toEqual([path.basename(dayFile)]);
+        const lines = (await readFile(dayFile, 'utf8'))
             .trim().split('\n').map(JSON.parse);
         expect(lines.map((e) => e.id).sort()).toEqual([
             'live-1',
@@ -137,23 +147,6 @@ describe('mergeSyntheticEventsIntoCollection', () => {
 
     it('skips a synthetic event whose activity is already stored as a live event', async () => {
         const dir = await mkdtemp(path.join(tmpdir(), 'merge-activity-'));
-        const liveEvent = {
-            id: 'live-close-4001',
-            type: 'IssuesEvent',
-            created_at: '2026-04-21T06:31:14Z',
-            actor: { login: 'zloyden' },
-            payload: {
-                action: 'closed',
-                issue: {
-                    id: 4001, number: 42, closed_at: '2026-04-21T06:31:14Z', labels: [],
-                },
-            },
-        };
-        await writeFile(
-            path.join(dir, '2026-04-21.jsonl'),
-            `${JSON.stringify(liveEvent)}\n`,
-        );
-
         const synthetic = {
             id: 'synthetic-issue-closed-4001-1745217074000',
             type: 'IssuesEvent',
@@ -166,18 +159,7 @@ describe('mergeSyntheticEventsIntoCollection', () => {
                 },
             },
         };
-
-        await mergeSyntheticEventsIntoCollection(dir, [synthetic]);
-
-        const lines = (await readFile(path.join(dir, '2026-04-21.jsonl'), 'utf8'))
-            .trim().split('\n').map(JSON.parse);
-        expect(lines.map((e) => e.id)).toEqual(['live-close-4001']);
-    });
-
-    it('keeps the second closure of an issue that was reopened on the same day', async () => {
-        const dir = await mkdtemp(path.join(tmpdir(), 'merge-reclose-'));
-        // First closure, already stored as a live event.
-        const liveClose = {
+        const liveEvent = {
             id: 'live-close-4001',
             type: 'IssuesEvent',
             created_at: '2026-04-21T06:31:14Z',
@@ -189,11 +171,20 @@ describe('mergeSyntheticEventsIntoCollection', () => {
                 },
             },
         };
-        await writeFile(
-            path.join(dir, '2026-04-21.jsonl'),
-            `${JSON.stringify(liveClose)}\n`,
-        );
+        const dayFile = path.join(dir, dayFileName(synthetic));
+        await writeFile(dayFile, `${JSON.stringify(liveEvent)}\n`);
 
+        await mergeSyntheticEventsIntoCollection(dir, [synthetic]);
+
+        // A different naming rule in the code must not pass unnoticed.
+        expect(await readdir(dir)).toEqual([path.basename(dayFile)]);
+        const lines = (await readFile(dayFile, 'utf8'))
+            .trim().split('\n').map(JSON.parse);
+        expect(lines.map((e) => e.id)).toEqual(['live-close-4001']);
+    });
+
+    it('keeps the second closure of an issue that was reopened on the same day', async () => {
+        const dir = await mkdtemp(path.join(tmpdir(), 'merge-reclose-'));
         // The issue was reopened and closed again, so the backfill returns a
         // second closure of the same issue on the same day.
         const secondClose = {
@@ -209,9 +200,29 @@ describe('mergeSyntheticEventsIntoCollection', () => {
             },
         };
 
+        // Both closures go to the day file the merge targets, so the test
+        // always exercises the same-file dedupe path.
+        const dayFile = path.join(dir, dayFileName(secondClose));
+        // First closure, already stored as a live event.
+        const liveClose = {
+            id: 'live-close-4001',
+            type: 'IssuesEvent',
+            created_at: '2026-04-21T06:31:14Z',
+            actor: { login: 'zloyden' },
+            payload: {
+                action: 'closed',
+                issue: {
+                    id: 4001, number: 42, closed_at: '2026-04-21T06:31:14Z', labels: [],
+                },
+            },
+        };
+        await writeFile(dayFile, `${JSON.stringify(liveClose)}\n`);
+
         await mergeSyntheticEventsIntoCollection(dir, [secondClose]);
 
-        const lines = (await readFile(path.join(dir, '2026-04-21.jsonl'), 'utf8'))
+        // A different naming rule in the code must not pass unnoticed.
+        expect(await readdir(dir)).toEqual([path.basename(dayFile)]);
+        const lines = (await readFile(dayFile, 'utf8'))
             .trim().split('\n').map(JSON.parse);
         expect(lines.map((e) => e.id)).toEqual([
             'live-close-4001',
