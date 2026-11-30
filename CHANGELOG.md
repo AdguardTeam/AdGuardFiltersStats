@@ -33,8 +33,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 - A Slack failure now rejects `publishMessage()` and `replyMessage()`, so
   `github-publish` reports the Slack reason on one line and exits non-zero
   instead of crashing on `undefined` or exiting 0 after a failed reply.
-- `github-stats` without `SINCE` now reads every stored day, as
-  documented, instead of failing with `Invalid interval`.
+- `github-stats` without `SINCE` now reads every stored day at or before
+  `UNTIL`, as documented, instead of failing with `Invalid interval`.
   `github-publish` keeps its previous-calendar-day defaults. `RECONCILE`
   needs `SINCE` and is ignored with a warning otherwise. The commits
   request also needs `SINCE`, so a run without it warns before it falls

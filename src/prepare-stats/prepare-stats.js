@@ -112,7 +112,7 @@ export const prepareStats = async (collectionPath, commonRequestData, timePeriod
     if (process.env.RECONCILE === 'true' && !timePeriod.since) {
         // Reconciliation needs a lower bound: without one its walks would
         // scan the whole history, and the report itself already covers every
-        // stored day.
+        // stored day at or before `UNTIL`.
         logger.warn('⚠️ RECONCILE is ignored without SINCE: reconciliation needs a reporting window.');
     }
     if (process.env.RECONCILE === 'true' && timePeriod.since) {

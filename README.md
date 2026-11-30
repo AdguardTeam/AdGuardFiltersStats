@@ -50,11 +50,11 @@ A day file and its metadata sidecar expire together after 30 days.
 ### Time window
 
 `github-stats` and `github-publish` operate on a time window defined by
-`SINCE` and `UNTIL`. `github-stats` uses every stored event when `SINCE`
-is omitted and the current time when `UNTIL` is omitted.
-`github-publish` defaults both bounds to the previous calendar day:
-`SINCE` is the start of that day and `UNTIL` is its end. Day files and
-their metadata sidecars older than 30 days are pruned during
+`SINCE` and `UNTIL`. `github-stats` uses all stored events at or before
+`UNTIL` when `SINCE` is omitted, and the current time when `UNTIL` is
+omitted. `github-publish` defaults both bounds to the previous calendar
+day: `SINCE` is the start of that day and `UNTIL` is its end. Day files
+and their metadata sidecars older than 30 days are pruned during
 `github-poll`.
 
 ### Stats accuracy
@@ -272,19 +272,19 @@ entries load a `.env` file from the working directory if one exists.
 
 ### Common variables
 
-| Variable          | Used by                                  | Description                                                                                                                                                               |
-| ----------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COLLECTION_PATH` | All commands                             | Directory for daily JSONL files and metadata sidecars.                                                                                                                    |
-| `REPO`            | All commands                             | Target repository in `owner/repo_name` form.                                                                                                                              |
-| `GITHUB_TOKEN`    | `poll` (recommended), `stats`, `publish` | GitHub Personal Access Token. Raises the API rate limit from 60 to 5000 requests per hour.                                                                                |
-| `SINCE`           | `stats`, `publish`                       | Optional. Lower bound of the time window (ISO 8601). `stats` uses every stored event if omitted. `publish` defaults to the start of the previous calendar day.            |
-| `UNTIL`           | `stats`, `publish`                       | Optional. Upper bound of the time window (ISO 8601). `stats` defaults to now if omitted. `publish` defaults to the end of the previous calendar day.                      |
-| `RECONCILE`       | `stats`, `publish`                       | Set to `true` to back-fill missing issue and PR events from the GitHub REST API during `stats`/`publish`. Commit activity is read from the REST API. Disabled by default. |
+| Variable          | Used by                                  | Description                                                                                                                                                                        |
+| ----------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COLLECTION_PATH` | All commands                             | Directory for daily JSONL files and metadata sidecars.                                                                                                                             |
+| `REPO`            | All commands                             | Target repository in `owner/repo_name` form.                                                                                                                                       |
+| `GITHUB_TOKEN`    | `poll` (recommended), `stats`, `publish` | GitHub Personal Access Token. Raises the API rate limit from 60 to 5000 requests per hour.                                                                                         |
+| `SINCE`           | `stats`, `publish`                       | Optional. Lower bound of the time window (ISO 8601). `stats` uses all stored events at or before `UNTIL` if omitted. `publish` defaults to the start of the previous calendar day. |
+| `UNTIL`           | `stats`, `publish`                       | Optional. Upper bound of the time window (ISO 8601). `stats` defaults to now if omitted. `publish` defaults to the end of the previous calendar day.                               |
+| `RECONCILE`       | `stats`, `publish`                       | Set to `true` to back-fill missing issue and PR events from the GitHub REST API during `stats`/`publish`. Commit activity is read from the REST API. Disabled by default.          |
 
 `RECONCILE` reconciliation needs `SINCE`: without a lower bound it is
-ignored with a warning, and the report covers every stored day. The
-reconciliation stops at a 3-minute budget. When the budget is spent, the
-tools warn that the report may under-report.
+ignored with a warning, and the report covers every stored day at or
+before `UNTIL`. The reconciliation stops at a 3-minute budget. When the
+budget is spent, the tools warn that the report may under-report.
 
 ### Publishing variables
 

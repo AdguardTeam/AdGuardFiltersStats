@@ -88,15 +88,15 @@ CLI entry script in [src/](./src/).
 
 The supported variables are:
 
-| Variable            | Used by                                  | Description                                                                              |
-| ------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------- |
-| `COLLECTION_PATH`   | `poll`, `stats`, `publish`               | Directory where daily JSONL event files and metadata sidecars are stored.                |
-| `REPO`              | `poll`, `stats`, `publish`               | Target repository in `{owner}/{repo_name}` form.                                         |
-| `GITHUB_TOKEN`      | `poll` (recommended), `stats`, `publish` | GitHub PAT. Without it, requests are limited to 60/hour.                                 |
-| `SINCE`             | `stats`, `publish`                       | Optional. ISO 8601 lower bound. `stats`: all stored days; `publish`: previous day start. |
-| `UNTIL`             | `stats`, `publish`                       | Optional. ISO 8601 upper bound. `stats`: now; `publish`: previous day end.               |
-| `SLACK_OAUTH_TOKEN` | `publish`                                | Slack bot token (`xoxb-...`).                                                            |
-| `SLACK_CHANNEL_ID`  | `publish`                                | Slack channel id to post to.                                                             |
+| Variable            | Used by                                  | Description                                                                                            |
+| ------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `COLLECTION_PATH`   | `poll`, `stats`, `publish`               | Directory where daily JSONL event files and metadata sidecars are stored.                              |
+| `REPO`              | `poll`, `stats`, `publish`               | Target repository in `{owner}/{repo_name}` form.                                                       |
+| `GITHUB_TOKEN`      | `poll` (recommended), `stats`, `publish` | GitHub PAT. Without it, requests are limited to 60/hour.                                               |
+| `SINCE`             | `stats`, `publish`                       | Optional. ISO 8601 lower bound. `stats`: all stored days up to `UNTIL`; `publish`: previous day start. |
+| `UNTIL`             | `stats`, `publish`                       | Optional. ISO 8601 upper bound. `stats`: now; `publish`: previous day end.                             |
+| `SLACK_OAUTH_TOKEN` | `publish`                                | Slack bot token (`xoxb-...`).                                                                          |
+| `SLACK_CHANNEL_ID`  | `publish`                                | Slack channel id to post to.                                                                           |
 
 When you add a new variable, also update [.env-example](./.env-example)
 and the relevant section in [README.md](./README.md).
