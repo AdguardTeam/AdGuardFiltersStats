@@ -383,10 +383,12 @@ repository, and daily JSONL files and their metadata sidecars older than
 `github-poll` more frequently from CI to avoid gaps.
 
 Commit activity is different: it is read from the GitHub REST commits
-endpoint for the reporting window, not from the collected events. A
-missing commit count means the commits request failed (check the warning
-in the output and `GITHUB_TOKEN`) or the window has no `SINCE` bound.
-Polling more often does not recover commits.
+endpoint for the reporting window. When the request fails or the window
+has no `SINCE` bound, the tools count the stored `PushEvent`s instead: a
+push counts its own commit list when GitHub included one, and one commit
+otherwise. A commit count that is lower than expected means the commits
+request failed (check the warning in the output and `GITHUB_TOKEN`) or the
+window has no `SINCE` bound. Polling more often does not recover commits.
 
 **`yarn poll` / `yarn stats` / `yarn run publish` does not reflect my
 changes**

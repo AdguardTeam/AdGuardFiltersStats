@@ -38,7 +38,8 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
   `github-publish` keeps its previous-calendar-day defaults. `RECONCILE`
   needs `SINCE` and is ignored with a warning otherwise. The commits
   request also needs `SINCE`, so a run without it warns before it falls
-  back to one commit per stored `PushEvent`.
+  back to the stored `PushEvent`s: a push counts its own commit list when
+  GitHub included one, and one commit otherwise.
 - `github-poll` now removes a metadata sidecar together with its day file
   when the day is older than `EVENT_EXPIRATION_DAYS`, so the sidecars no
   longer accumulate without limit. The cleanup matches the full

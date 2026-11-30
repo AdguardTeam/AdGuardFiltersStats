@@ -39,7 +39,9 @@ The package ships three executables:
   to a Slack channel.
 
 The stats commands read commit activity from the GitHub REST commits
-endpoint for the reporting window. The JSONL collection supplies the other
+endpoint for the reporting window. When that request fails or has no lower
+bound, they count the commit list of a stored `PushEvent`, or one commit
+per push when the list is absent. The JSONL collection supplies the other
 event types.
 
 It is intended to be invoked from CI (e.g. GitHub Actions — see
