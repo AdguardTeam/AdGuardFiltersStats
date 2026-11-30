@@ -272,14 +272,14 @@ entries load a `.env` file from the working directory if one exists.
 
 ### Common variables
 
-| Variable          | Required for                             | Description                                                                                                                                                                      |
-| ----------------- | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `COLLECTION_PATH` | All commands                             | Directory for daily JSONL files and metadata sidecars.                                                                                                                           |
-| `REPO`            | All commands                             | Target repository in `owner/repo_name` form.                                                                                                                                     |
-| `GITHUB_TOKEN`    | `poll` (recommended), `stats`, `publish` | GitHub Personal Access Token. Raises the API rate limit from 60 to 5000 requests per hour.                                                                                       |
-| `SINCE`           | `stats`, `publish`                       | Lower bound of the time window (ISO 8601). `stats` uses every stored event if omitted. `publish` defaults to the start of the previous calendar day.                             |
-| `UNTIL`           | `stats`, `publish`                       | Upper bound of the time window (ISO 8601). `stats` defaults to now if omitted. `publish` defaults to the end of the previous calendar day.                                       |
-| `RECONCILE`       | —                                        | Set to `true` to back-fill missing issue and PR events from the GitHub REST API during `stats`/`publish`. Commit activity is read from the REST API. Disabled by default.        |
+| Variable          | Used by                                  | Description                                                                                                                                                               |
+| ----------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `COLLECTION_PATH` | All commands                             | Directory for daily JSONL files and metadata sidecars.                                                                                                                    |
+| `REPO`            | All commands                             | Target repository in `owner/repo_name` form.                                                                                                                              |
+| `GITHUB_TOKEN`    | `poll` (recommended), `stats`, `publish` | GitHub Personal Access Token. Raises the API rate limit from 60 to 5000 requests per hour.                                                                                |
+| `SINCE`           | `stats`, `publish`                       | Optional. Lower bound of the time window (ISO 8601). `stats` uses every stored event if omitted. `publish` defaults to the start of the previous calendar day.            |
+| `UNTIL`           | `stats`, `publish`                       | Optional. Upper bound of the time window (ISO 8601). `stats` defaults to now if omitted. `publish` defaults to the end of the previous calendar day.                      |
+| `RECONCILE`       | `stats`, `publish`                       | Set to `true` to back-fill missing issue and PR events from the GitHub REST API during `stats`/`publish`. Commit activity is read from the REST API. Disabled by default. |
 
 `RECONCILE` reconciliation needs `SINCE`: without a lower bound it is
 ignored with a warning, and the report covers every stored day. The
