@@ -113,6 +113,8 @@ It is intended to be invoked from CI (e.g. GitHub Actions — see
 ├── rollup.config.js              # Bundle src/*.js → dist/ as CJS w/ shebang
 ├── .eslintrc                     # ESLint (airbnb-base + project overrides)
 ├── .eslintignore
+├── .markdownlint.json            # markdownlint rules
+├── .markdownlintignore
 ├── .env-example                  # Template for local .env
 ├── package.json
 ├── README.md                     # User-facing usage and install docs
@@ -124,33 +126,36 @@ It is intended to be invoked from CI (e.g. GitHub Actions — see
 This project uses **Yarn** as its package manager (`yarn.lock` is the
 committed lockfile and all GitHub Actions workflows under
 [.github/workflows/](./.github/workflows/) invoke `yarn`). Use `yarn` for
-day-to-day work; `npm run <script>` also works because the scripts are
-plain wrappers, but match the existing tooling unless you have a reason
-not to.
+day-to-day work. Most scripts are plain wrappers that `npm run <script>`
+can also run, but `lint` calls `yarn` itself and needs Yarn on `PATH`, so
+match the existing tooling unless you have a reason not to.
 
-| Command            | Purpose                             |
-| ------------------ | ----------------------------------- |
-| `yarn install`     | Install dependencies                |
-| `yarn build`       | Build CLI bundles (`src/` → `dist/`)|
-| `yarn test`        | Run unit tests                      |
-| `yarn lint`        | Lint the entire repo                |
-| `yarn lint --fix`  | Auto-fix lint issues                |
-| `yarn lint-staged` | Run lint-staged (used by Husky)     |
-| `yarn poll`        | Poll events (locally)               |
-| `yarn stats`       | Print stats (locally)               |
-| `yarn run publish` | Publish to Slack (locally)          |
+| Command            | Purpose                              |
+| ------------------ | ------------------------------------ |
+| `yarn install`     | Install dependencies                 |
+| `yarn build`       | Build CLI bundles (`src/` → `dist/`) |
+| `yarn test`        | Run unit tests                       |
+| `yarn lint`        | Lint JavaScript and Markdown         |
+| `yarn lint:code`   | Lint JavaScript with ESLint          |
+| `yarn lint:md`     | Lint Markdown with markdownlint      |
+| `yarn lint-staged` | Run lint-staged (used by Husky)      |
+| `yarn poll`        | Poll events (locally)                |
+| `yarn stats`       | Print stats (locally)                |
+| `yarn run publish` | Publish to Slack (locally)           |
 
-There is no separate formatter or type checker — ESLint (`airbnb-base`) is
-the only static-analysis gate, and `yarn build` (Rollup + Babel) is the
-closest thing to a type/parse check.
+There is no separate formatter or type checker. ESLint (`airbnb-base`)
+checks JavaScript and `markdownlint` checks Markdown; `yarn build`
+(Rollup + Babel) is the closest thing to a type/parse check.
 
 ## Contribution Instructions
 
-- You MUST verify your changes with the linter and the build.
+- You MUST verify your changes with the linters and the build.
 
     Use the following commands:
-    - `yarn lint` to run ESLint over `src/`, `tests/`, and config files
-    - `yarn lint --fix` to auto-fix lint issues where possible
+    - `yarn lint` to run ESLint over `src/`, `tests/`, and config files and
+      `markdownlint` over the repository's Markdown files
+    - `yarn lint:code --fix` or `yarn lint:md --fix` to auto-fix one
+      linter
     - `yarn build` to ensure the Rollup bundle still produces valid
       CommonJS output in `dist/`
 
@@ -276,13 +281,15 @@ conventions not covered by the linter.
 - **Module system**: Source under `src/` and `tests/` is authored as ES
   Modules (`import` / `export`). Babel + Rollup transpile to CommonJS for
   the `dist/` output.
-- **Linter**: ESLint with `eslint-config-airbnb-base`. Project-specific
+- **Linter**: ESLint with `eslint-config-airbnb-base` checks JavaScript, and
+  `markdownlint` checks Markdown (see
+  [Markdown Formatting](#markdown-formatting)). Project-specific ESLint
   overrides live in [.eslintrc](./.eslintrc). Do NOT relax the airbnb rules
   globally; if a rule is genuinely wrong for a single line, use a scoped
   `// eslint-disable-next-line <rule>` with a reason rather than editing
   `.eslintrc`.
 - **No formatter / no type checker**: There is no Prettier, no TypeScript.
-  Match the surrounding style; let ESLint catch deviations.
+  Match the surrounding style; let the linters catch deviations.
 - **Error handling**: Top-level CLI entry scripts SHOULD wrap their main
   IIFE in `try/catch`, log one line through `logger.error`, and
   `process.exit(1)` on failure. Library functions SHOULD throw normal
@@ -453,10 +460,12 @@ vulnerabilities, supply-chain risks, and long-term maintenance cost.
 ### Markdown Formatting
 
 All Markdown files MUST comply with the rules defined in
-[.markdownlint.json](./.markdownlint.json). The `lint` script runs ESLint only,
-so it does not check Markdown. Run `npx markdownlint .` to check for violations;
-`npx markdownlint . --fix` auto-fixes most of them. `node_modules/` is excluded
-by [.markdownlintignore](./.markdownlintignore).
+[.markdownlint.json](./.markdownlint.json). The `lint:md` script runs
+`markdownlint` over the repository's Markdown files, and `yarn lint` runs
+it together with `lint:code`; CI runs `yarn lint` on every pull request.
+Run `yarn lint:md` to check Markdown only; `yarn lint:md --fix` auto-fixes
+most violations. Paths excluded from the check are listed in
+[.markdownlintignore](./.markdownlintignore).
 
 ### Other
 
