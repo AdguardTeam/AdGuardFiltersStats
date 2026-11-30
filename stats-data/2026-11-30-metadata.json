@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp": "2026-11-30T00:24:11.233Z",
+    "totalEvents": 300,
+    "pagesCollected": 3,
+    "eventsInFile": 0,
+    "rateLimitRemaining": 4992,
+    "rateLimitReached": false,
+    "rateLimitReset": "2026-11-30T00:34:36.000Z",
+    "oldestEventAt": "2026-11-27T07:00:45.000Z",
+    "newestEventAt": "2026-11-29T23:59:15.000Z",
+    "gapSuspected": false,
+    "backfillTruncated": false,
+    "backfillBudgetExceeded": false,
+    "backfillError": null,
+    "error": null,
+    "collectionPath": "./stats-data",
+    "repo": "AdguardTeam/AdguardFilters"
+  }
+]
