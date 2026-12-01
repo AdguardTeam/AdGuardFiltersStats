@@ -701,5 +701,24 @@
     "error": null,
     "collectionPath": "./stats-data",
     "repo": "AdguardTeam/AdguardFilters"
+  },
+  {
+    "timestamp": "2026-12-01T19:09:30.489Z",
+    "totalEvents": 299,
+    "pagesCollected": 3,
+    "eventsInFile": 1038,
+    "skippedEvents": 0,
+    "rateLimitRemaining": 4990,
+    "rateLimitReached": false,
+    "rateLimitReset": "2026-12-01T19:42:49.000Z",
+    "oldestEventAt": "2026-11-30T08:41:00.000Z",
+    "newestEventAt": "2026-12-01T19:08:54.000Z",
+    "gapSuspected": false,
+    "backfillTruncated": false,
+    "backfillBudgetExceeded": false,
+    "backfillError": null,
+    "error": null,
+    "collectionPath": "./stats-data",
+    "repo": "AdguardTeam/AdguardFilters"
   }
 ]
