@@ -144,7 +144,7 @@ described above.
 - Keep changes focused; one logical change per PR.
 - Match the existing commit message style (short imperative subject).
 - Before opening a PR:
-    - Run `yarn lint` to check for code style issues.
+    - Run `yarn lint` to check JavaScript and Markdown style.
     - Run `yarn test` to ensure all tests pass.
     - Run `yarn build` to verify the bundle still produces valid
       CommonJS output (do not commit the regenerated `dist/` artifacts —
@@ -159,10 +159,12 @@ described above.
 
 - Source under [src/](./src/) and [tests/](./tests/) is authored as ES
   Modules. Babel + Rollup transpile to CommonJS for `dist/`.
-- Linting is the only static-analysis gate: ESLint with
-  `eslint-config-airbnb-base`, configured in [.eslintrc](./.eslintrc).
+- Linting is the static-analysis gate: ESLint with
+  `eslint-config-airbnb-base`, configured in [.eslintrc](./.eslintrc),
+  checks JavaScript. `markdownlint`, configured in
+  [.markdownlint.json](./.markdownlint.json), checks Markdown.
 - There is no Prettier and no TypeScript. Match the surrounding style
-  and let ESLint catch deviations.
+  and let the linters catch deviations.
 - Full conventions (naming, imports, JSDoc, layered architecture, etc.)
   are documented in [AGENTS.md](./AGENTS.md#code-guidelines) — read it
   before contributing non-trivial changes.
@@ -170,9 +172,14 @@ described above.
 Useful commands:
 
 ```bash
-yarn lint           # lint the entire repo
-yarn lint --fix     # auto-fix where possible
+yarn lint           # lint JavaScript and Markdown
+yarn lint:code      # lint JavaScript only
+yarn lint:md        # lint Markdown only
 ```
+
+Do not pass flags to `yarn lint`. Yarn appends them to the last command
+of the chain, so `yarn lint --fix` does not fix JavaScript. Use
+`yarn lint:code --fix` or `yarn lint:md --fix` instead.
 
 ### Testing
 

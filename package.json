@@ -9,7 +9,9 @@
         "publish": "node ./dist/github-publish.js",
         "build": "rollup -c",
         "test": "jest",
-        "lint": "eslint --cache .",
+        "lint": "yarn lint:code && yarn lint:md",
+        "lint:code": "eslint --cache .",
+        "lint:md": "markdownlint .",
         "lint-staged": "lint-staged"
     },
     "lint-staged": {
