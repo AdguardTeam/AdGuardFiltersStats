@@ -126,7 +126,7 @@ const getEventsFromCollection = async (path, timePeriod) => {
             end: new Date(timePeriod.until),
         });
         const wantedFilenames = wantedDates
-            .map((date) => `${format(date, 'yyy-MM-dd')}${COLLECTION_FILE_EXTENSION}`);
+            .map((date) => `${format(date, 'yyyy-MM-dd')}${COLLECTION_FILE_EXTENSION}`);
         filenamesInStock = intersection(wantedFilenames, ownedFilenames);
     } else {
         // Without a lower bound the report covers every stored event, as the
@@ -261,8 +261,8 @@ const removeDupesFromCollection = async (path) => {
         return 0;
     }
 
-    const currentDate = format(new Date(), 'yyy-MM-dd');
-    const previousDate = format(endOfYesterday(), 'yyy-MM-dd');
+    const currentDate = format(new Date(), 'yyyy-MM-dd');
+    const previousDate = format(endOfYesterday(), 'yyyy-MM-dd');
 
     const currentCount = await removeDupesFromFile(`${path}/${currentDate}${COLLECTION_FILE_EXTENSION}`);
     await removeDupesFromFile(`${path}/${previousDate}${COLLECTION_FILE_EXTENSION}`);

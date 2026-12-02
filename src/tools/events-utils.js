@@ -207,7 +207,7 @@ const countEventsByType = (contributor, eventType) => {
 const sortEventsByDate = (events) => {
     const sortedEvents = {};
     events.forEach((event) => {
-        const createTime = format(new Date(event.created_at), 'yyy-MM-dd');
+        const createTime = format(new Date(event.created_at), 'yyyy-MM-dd');
         if (!sortedEvents[createTime]) {
             sortedEvents[createTime] = [];
         }
@@ -253,7 +253,7 @@ const eventsToActivityByTime = (contributor) => {
     const sortedEvents = {};
     // Sort contributor's events by date
     allEvents.forEach((event) => {
-        const createTime = format(new Date(event.created_at), 'yyy-MM-dd');
+        const createTime = format(new Date(event.created_at), 'yyyy-MM-dd');
         if (!sortedEvents[createTime]) {
             sortedEvents[createTime] = [];
         }

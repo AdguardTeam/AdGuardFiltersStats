@@ -290,6 +290,11 @@ conventions not covered by the linter.
   `.eslintrc`.
 - **No formatter / no type checker**: There is no Prettier, no TypeScript.
   Match the surrounding style; let the linters catch deviations.
+- **date-fns year token in keys and file names**: A day key or a file name
+  MUST write the year with `yyyy`, not `yyy`. `yyy` is the three-digit-year
+  token: it renders the year 999 as `999` instead of `0999`, so the reader of
+  the collection would not find the file that the writer built. A display
+  string may use another year token when that format is intentional.
 - **Error handling**: Top-level CLI entry scripts SHOULD wrap their main
   IIFE in `try/catch`, log one line through `logger.error`, and
   `process.exit(1)` on failure. Library functions SHOULD throw normal
