@@ -1,11 +1,13 @@
 import {
     countEventsByType,
+    eventsToActivityByTime,
     getActivityAuthor,
     getActivityKey,
     getCommitsCount,
     isClosedAsStale,
     isDecisionReview,
     isMerged,
+    sortEventsByDate,
 } from '../../src/tools/events-utils';
 import {
     DECISION_REVIEW_STATES,
@@ -328,5 +330,30 @@ describe('getActivityAuthor — EXCLUDED_USERNAMES', () => {
             },
         };
         expect(getActivityAuthor(event)).toBe('alice');
+    });
+});
+
+describe('day keys', () => {
+    // Local noon is the same local calendar day in every time zone, so the
+    // expected key does not depend on TZ. The year is below 1000 to pin the
+    // four-digit year token: `yyy` renders `999`, `yyyy` renders `0999`.
+    const localNoon = new Date(999, 5, 15, 12, 0, 0);
+    const createdAt = localNoon.toISOString();
+    const expectedDay = '0999-06-15';
+
+    it('sortEventsByDate zero-pads the year of a day key', () => {
+        const sorted = sortEventsByDate([{ id: 'event-1', created_at: createdAt }]);
+
+        expect(Object.keys(sorted)).toEqual([expectedDay]);
+    });
+
+    it('eventsToActivityByTime zero-pads the year of a day key', () => {
+        const contributor = {
+            events: { [EVENT_TYPES.PUSH_EVENT]: [{ id: 'event-1', created_at: createdAt }] },
+        };
+
+        const activity = eventsToActivityByTime(contributor);
+
+        expect(Object.keys(activity)).toEqual([expectedDay]);
     });
 });

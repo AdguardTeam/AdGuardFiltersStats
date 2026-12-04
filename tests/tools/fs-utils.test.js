@@ -1,5 +1,5 @@
 import {
-    mkdtemp, writeFile, chmod, readdir,
+    mkdtemp, writeFile, chmod, readdir, readFile,
 } from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
@@ -7,6 +7,7 @@ import { format, subDays } from 'date-fns';
 import {
     getEventsFromCollection,
     readMetadataRecords,
+    removeDupesFromCollection,
     removeOldFilesFromCollection,
     writePollToCollection,
     mergeSyntheticEventsIntoCollection,
@@ -131,12 +132,70 @@ describe('getEventsFromCollection', () => {
         expect(events.map((event) => event.id)).toEqual(['inside']);
     });
 
+    it('finds a day file whose year is below 1000', async () => {
+        // Local noon keeps the day the same in every time zone. The year is
+        // below 1000 to pin the four-digit year token in the file name:
+        // `yyy` builds `999-06-15.jsonl`, `yyyy` builds `0999-06-15.jsonl`.
+        const createdAt = new Date(999, 5, 15, 12, 0, 0).toISOString();
+        await writeFile(
+            path.join(dir, '0999-06-15.jsonl'),
+            `${JSON.stringify({ id: 'padded', created_at: createdAt })}\n`,
+            'utf8',
+        );
+
+        const events = await getEventsFromCollection(dir, {
+            since: createdAt,
+            until: createdAt,
+        });
+
+        expect(events.map((event) => event.id)).toEqual(['padded']);
+    });
+
     it('returns no events when the collection directory is absent', async () => {
         const events = await getEventsFromCollection(path.join(dir, 'missing'), {
             until: '9999-12-31T23:59:59Z',
         });
 
         expect(events).toEqual([]);
+    });
+});
+
+describe('removeDupesFromCollection', () => {
+    let dir;
+
+    beforeEach(async () => {
+        dir = await mkdtemp(path.join(tmpdir(), 'fs-dedupe-'));
+    });
+
+    afterEach(() => {
+        jest.useRealTimers();
+    });
+
+    it('dedupes the current and the previous day file whose year is below 1000', async () => {
+        // The function reads the current day from the system clock, so the
+        // test moves the clock to a year below 1000 to pin the year token.
+        const noon = new Date(999, 5, 15, 12, 0, 0);
+        const event = { id: 'same', created_at: noon.toISOString() };
+        const duplicated = `${JSON.stringify(event)}\n${JSON.stringify(event)}\n`;
+        const currentFile = path.join(dir, '0999-06-15.jsonl');
+        const previousFile = path.join(dir, '0999-06-14.jsonl');
+        await writeFile(currentFile, duplicated, 'utf8');
+        await writeFile(previousFile, duplicated, 'utf8');
+
+        // The write goes through streams, so keep `setImmediate`, `nextTick`,
+        // and `queueMicrotask` real; the rest, including `Date`, `setTimeout`,
+        // and `setInterval`, are faked.
+        jest.useFakeTimers({
+            now: noon,
+            doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'],
+        });
+
+        const count = await removeDupesFromCollection(dir);
+
+        expect(count).toBe(1);
+        const deduped = `${JSON.stringify(event)}\n`;
+        expect(await readFile(currentFile, 'utf8')).toBe(deduped);
+        expect(await readFile(previousFile, 'utf8')).toBe(deduped);
     });
 });
 
