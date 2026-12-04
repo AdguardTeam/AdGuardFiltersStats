@@ -182,8 +182,9 @@ describe('removeDupesFromCollection', () => {
         await writeFile(currentFile, duplicated, 'utf8');
         await writeFile(previousFile, duplicated, 'utf8');
 
-        // The write goes through streams, so keep the event-loop primitives
-        // that the streams use; only the system clock is faked.
+        // The write goes through streams, so keep `setImmediate`, `nextTick`,
+        // and `queueMicrotask` real; the rest, including `Date`, `setTimeout`,
+        // and `setInterval`, are faked.
         jest.useFakeTimers({
             now: noon,
             doNotFake: ['setImmediate', 'nextTick', 'queueMicrotask'],
