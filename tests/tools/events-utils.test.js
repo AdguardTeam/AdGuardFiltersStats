@@ -349,7 +349,7 @@ describe('day keys', () => {
 
     it('eventsToActivityByTime zero-pads the year of a day key', () => {
         const contributor = {
-            events: { PushEvent: [{ id: 'event-1', created_at: createdAt }] },
+            events: { [EVENT_TYPES.PUSH_EVENT]: [{ id: 'event-1', created_at: createdAt }] },
         };
 
         const activity = eventsToActivityByTime(contributor);
