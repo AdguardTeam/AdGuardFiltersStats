@@ -18,14 +18,6 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
   `eventsWritten` key that sidecars written before 2026-05-13 use instead
   of `eventsInFile`.
 
-### Changed
-
-- Every merge to `master` is now a release: each PR bumps the `version`
-  in `package.json` and records its changes under its own dated version
-  section. The former `Unreleased` entries are split into the releases
-  that shipped them. Versions without a user-visible change have no
-  section.
-
 ## 1.1.11 - 2026-11-30
 
 ### Fixed
