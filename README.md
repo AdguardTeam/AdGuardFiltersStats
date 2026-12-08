@@ -230,6 +230,14 @@ on the next poll.)
 | `backfillBudgetExceeded` | `true` if the time budget, rather than the page limit, stopped a backfill                                                        |
 | `backfillError`          | Reconciliation error message if the backfill failed, otherwise `null`                                                            |
 | `error`                  | Error message if the poll failed, otherwise `null`                                                                               |
+| `collectionPath`         | Collection directory this poll wrote to (the `COLLECTION_PATH` value)                                                            |
+| `repo`                   | Target repository in `owner/repo_name` form (the `REPO` value)                                                                   |
+
+Sidecars written before 2026-05-13 use the legacy key `eventsWritten` where
+current records use `eventsInFile`. A parser that reads older sidecars must
+accept both names.
+
+A failed poll's record holds the same fields except `skippedEvents`.
 
 The `backfillError` and `error` fields hold one line. A message that spans
 several lines is collapsed, and a message longer than 300 characters is cut.

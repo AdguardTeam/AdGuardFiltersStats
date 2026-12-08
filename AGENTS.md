@@ -374,8 +374,12 @@ conventions not covered by the linter.
 - **Naming**: Files and directories use `kebab-case`
   (`prepare-contributors-stat.js`). Exported identifiers use
   `camelCase` for functions/values and `PascalCase` for classes (e.g.
-  `Contributor`). Constants are `UPPER_SNAKE_CASE` and live in
-  [src/constants.js](./src/constants.js).
+  `Contributor`). Constants are `UPPER_SNAKE_CASE`. Shared constants live
+  in [src/constants.js](./src/constants.js). A module may keep a constant
+  that only it uses (`REQUEST_TIMEOUT_MS` in
+  [src/tools/gh-utils.js](./src/tools/gh-utils.js)) and may export a
+  constant of its own public contract (`RETRY_AFTER_HEADER` in
+  [src/tools/retry-utils.js](./src/tools/retry-utils.js)).
 - **Imports**: Each feature module exposes its public surface through
   `index.js`. Importers from outside the module MUST import from the
   module's directory (e.g. `from './prepare-stats'`), not from internal
@@ -449,8 +453,9 @@ vulnerabilities, supply-chain risks, and long-term maintenance cost.
   [.env-example](./.env-example) instead so contributors can copy it.
 - **No secrets in code**: Tokens (`GITHUB_TOKEN`, `SLACK_OAUTH_TOKEN`)
   MUST come from the environment. Never hardcode them, log them, or
-  commit them. Constants that are public (team handles, thresholds,
+  commit them. Shared public constants (team handles, thresholds,
   excluded usernames) belong in [src/constants.js](./src/constants.js).
+  The Naming rule covers constants a module keeps or exports.
 - **Documentation to keep in sync**:
     - [README.md](./README.md) — when CLI behavior, env vars, or install
       instructions change.

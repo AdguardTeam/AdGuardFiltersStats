@@ -93,6 +93,10 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 - A real GitHub API error that arrives as the request timeout fires now keeps
   its own message and status. A budget-capped reconciliation walk no longer
   reports such an error as a budget stop.
+- The README metadata field table now lists every field of a successful
+  poll record, including `collectionPath` and `repo`, and notes the legacy
+  `eventsWritten` key that sidecars written before 2026-05-13 use instead
+  of `eventsInFile`.
 
 ## 1.1.5
 
