@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## Unreleased
 
-## 1.1.15 - 2026-12-08
+## 1.1.15 - 2026-12-09
 
 The version numbers `1.1.6`–`1.1.14` were assigned to the merges that
 shipped the changes, in this release. Some merges added no changelog
