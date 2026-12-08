@@ -222,7 +222,7 @@ on the next poll.)
 | `pagesCollected`         | Number of API pages processed                                                                                                    |
 | `rateLimitReached`       | `true` if the API returned a rate limit error, or if fewer than 5 API requests remained after a page request                     |
 | `rateLimitRemaining`     | Remaining API requests at poll time                                                                                              |
-| `rateLimitReset`         | ISO 8601 timestamp when the rate limit resets                                                                                    |
+| `rateLimitReset`         | ISO 8601 timestamp when the rate limit resets, or `null` when GitHub reports no reset time                                       |
 | `oldestEventAt`          | `created_at` of the oldest readable event of this poll, or the poll `timestamp` when none is readable                            |
 | `newestEventAt`          | `created_at` of the newest readable event of this poll, or the poll `timestamp` when none is readable                            |
 | `gapSuspected`           | `true` if no successful poll for >90 min (a failed or budget-stopped backfill does not count) or an event-window gap is detected |
@@ -246,8 +246,9 @@ dated 2026-11-30. A parser must treat a missing key as not recorded, not as
 A failed poll's record also lacks `skippedEvents`. It records `0` for
 `totalEvents`, `pagesCollected`, and `eventsInFile`, and `null` for
 `oldestEventAt`, `newestEventAt`, and `rateLimitRemaining`. `error` holds the
-reason. When the API reports a rate limit error, `rateLimitReached` is `true`
-and `rateLimitReset` holds the reset time.
+reason. When the API reports a rate limit error, `rateLimitReached` is `true`.
+`rateLimitReset` holds the reset time when the response includes one, and
+`null` otherwise: a secondary limit reports a `retry-after` time instead.
 
 The `backfillError` and `error` fields hold one line. A message that spans
 several lines is collapsed, and a message longer than 300 characters is cut.
