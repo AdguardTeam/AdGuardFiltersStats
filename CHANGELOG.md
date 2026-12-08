@@ -9,6 +9,25 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## Unreleased
 
+## 1.1.15 - 2026-12-08
+
+### Fixed
+
+- The README metadata field table now lists every field of a successful
+  poll record, including `collectionPath` and `repo`, and notes the legacy
+  `eventsWritten` key that sidecars written before 2026-05-13 use instead
+  of `eventsInFile`.
+
+### Changed
+
+- Every merge to `master` is now a release: each PR bumps the `version`
+  in `package.json` and records its changes under its own dated version
+  section. The former `Unreleased` entries are split into the releases
+  that shipped them. Versions without a user-visible change have no
+  section.
+
+## 1.1.11 - 2026-11-30
+
 ### Fixed
 
 - `github-poll` no longer fails when one event has an unreadable
@@ -47,37 +66,11 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
   backup file is left in place. The first poll after upgrading also
   removes the sidecars that earlier versions left behind; keep a copy
   outside the collection if that history is needed.
-- `github-poll` now stops a gap reconciliation at a 3-minute budget, so a
-  slow REST backfill cannot overrun the poll step timeout and the collected
-  events are still committed. A failed backfill and a backfill that stops at
-  the time budget do not count as the last successful poll, so the next poll
-  retries them. The last successful poll is now read from the current and
-  the previous day metadata sidecar, so a gap that crosses midnight is
-  detected and a failed backfill from the previous day is retried. A poll
-  that finds no successful record in either sidecar warns instead of
-  skipping the gap silently. A
-  page-limit truncation is recorded but not retried. Each page is logged,
-  and the poll metadata records `backfillTruncated`,
-  `backfillBudgetExceeded`, and `backfillError`.
-- A retried backfill no longer stores a synthetic event when the same
-  activity is already present in the collection as a live event.
-- `github-stats` and `github-publish` now exit non-zero instead of
-  printing a zero report when reconciliation is truncated and the local
-  window is empty.
-- `github-stats` and `github-publish` with `RECONCILE=true` now use the same
-  3-minute budget and warn when reconciliation cannot cover the whole
-  window.
-- `github-poll`, `github-stats`, and `github-publish` now keep the events
-  that a reconciliation walk recovers when the other walk fails.
-  `github-poll` still does not count the failed backfill as a successful
-  poll, so the next poll retries the window, and a repeated event is not
-  counted twice. A failure to store the recovered events is a warning, not
-  a command failure, and the poll records it as the retry reason.
-- A failed write to the collection no longer crashes the process with an
-  unhandled stream `error` (for example `EACCES` on a read-only collection).
-  `github-poll` records the failed poll and exits non-zero, and
-  `github-stats` and `github-publish` keep producing the report from the
-  events they already hold.
+
+## 1.1.10 - 2026-11-18
+
+### Fixed
+
 - `github-poll` now validates the `newestEventAt` and `timestamp` of the last
   successful poll before it compares them, and falls back to the other value
   when one is unreadable, so an unreadable value no longer disables the gap
@@ -93,10 +86,52 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 - A real GitHub API error that arrives as the request timeout fires now keeps
   its own message and status. A budget-capped reconciliation walk no longer
   reports such an error as a budget stop.
-- The README metadata field table now lists every field of a successful
-  poll record, including `collectionPath` and `repo`, and notes the legacy
-  `eventsWritten` key that sidecars written before 2026-05-13 use instead
-  of `eventsInFile`.
+
+## 1.1.9 - 2026-11-17
+
+### Fixed
+
+- The last successful poll is now read from the current and the previous
+  day metadata sidecar, so a gap that crosses midnight is detected and a
+  failed backfill from the previous day is retried. A poll that finds no
+  successful record in either sidecar warns instead of skipping the gap
+  silently.
+
+## 1.1.8 - 2026-11-16
+
+### Fixed
+
+- `github-poll`, `github-stats`, and `github-publish` now keep the events
+  that a reconciliation walk recovers when the other walk fails.
+  `github-poll` still does not count the failed backfill as a successful
+  poll, so the next poll retries the window, and a repeated event is not
+  counted twice. A failure to store the recovered events is a warning, not
+  a command failure, and the poll records it as the retry reason.
+- A failed write to the collection no longer crashes the process with an
+  unhandled stream `error` (for example `EACCES` on a read-only collection).
+  `github-poll` records the failed poll and exits non-zero, and
+  `github-stats` and `github-publish` keep producing the report from the
+  events they already hold.
+
+## 1.1.7 - 2026-11-13
+
+### Fixed
+
+- `github-poll` now stops a gap reconciliation at a 3-minute budget, so a
+  slow REST backfill cannot overrun the poll step timeout and the collected
+  events are still committed. A failed backfill and a backfill that stops at
+  the time budget do not count as the last successful poll, so the next poll
+  retries them. A page-limit truncation is recorded but not retried. Each
+  page is logged, and the poll metadata records `backfillTruncated`,
+  `backfillBudgetExceeded`, and `backfillError`.
+- A retried backfill no longer stores a synthetic event when the same
+  activity is already present in the collection as a live event.
+- `github-stats` and `github-publish` now exit non-zero instead of
+  printing a zero report when reconciliation is truncated and the local
+  window is empty.
+- `github-stats` and `github-publish` with `RECONCILE=true` now use the same
+  3-minute budget and warn when reconciliation cannot cover the whole
+  window.
 
 ## 1.1.5
 

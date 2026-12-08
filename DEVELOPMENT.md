@@ -19,6 +19,7 @@ rules, and AI agent guidance, see [AGENTS.md](./AGENTS.md).
     - [5. Run a CLI locally](#5-run-a-cli-locally)
 - [Development Workflow](#development-workflow)
     - [Branching and pull requests](#branching-and-pull-requests)
+    - [Releases and versioning](#releases-and-versioning)
     - [Code style](#code-style)
     - [Testing](#testing)
     - [Building](#building)
@@ -154,6 +155,35 @@ described above.
       [CHANGELOG.md](./CHANGELOG.md) when relevant (see the
       "Configuration & Documentation" section in
       [AGENTS.md](./AGENTS.md)).
+    - Bump the `version` in [package.json](./package.json) and prepare
+      the changelog release section, as
+      [Releases and versioning](#releases-and-versioning) requires.
+
+### Releases and versioning
+
+Every merge to `master` is a release. The production workflows under
+[.github/workflows/](./.github/workflows/) check out `master` and run
+`yarn build` on each run, so a merged change is in use immediately.
+There is no separate publish step.
+
+Each PR MUST therefore ship its own release:
+
+- Bump the `version` in [package.json](./package.json) in the PR itself.
+  Fixes and documentation take the next patch version, new features the
+  next minor version, and breaking changes the next major version
+  ([Semantic Versioning](https://semver.org/spec/v2.0.0.html)).
+- Move the changelog entry from `## Unreleased` to a new
+  `## X.Y.Z - YYYY-MM-DD` section at the top of
+  [CHANGELOG.md](./CHANGELOG.md). Date the section with the merge day
+  in UTC. While the PR is open, use the expected merge day and correct
+  it when the merge happens on another day. `## Unreleased` must be
+  empty on `master`.
+- A merge without a user-visible change (tooling, CI, or test-only)
+  still bumps the patch version and adds no changelog section.
+
+The `Events collection update` commits that the poll workflow pushes
+directly to `master` are data updates, not releases. They do not bump
+the version.
 
 ### Code style
 

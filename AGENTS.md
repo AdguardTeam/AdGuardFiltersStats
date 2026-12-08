@@ -466,6 +466,10 @@ vulnerabilities, supply-chain risks, and long-term maintenance cost.
     - This `AGENTS.md` — when project structure, build/test commands,
       conventions, or architecture change.
     - [CHANGELOG.md](./CHANGELOG.md) — for any user-visible change.
+      Every merge to `master` is a release: the PR MUST bump the
+      `version` in [package.json](./package.json) and record the change
+      under its own version section, as
+      [DEVELOPMENT.md](./DEVELOPMENT.md#releases-and-versioning) requires.
 
 ### Markdown Formatting
 
