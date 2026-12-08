@@ -11,12 +11,18 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## 1.1.15 - 2026-12-08
 
+The version numbers `1.1.6`–`1.1.14` were assigned to the merges that
+shipped the changes, in this release. Some merges added no changelog
+section. `package.json` stayed at `1.1.5` through those merges, so no
+package was published under those numbers. Every merge is a release: the
+production workflows build from `master` on each run.
+
 ### Fixed
 
 - The README metadata field table now lists every field of a successful
-  poll record, including `collectionPath` and `repo`, and notes the legacy
-  `eventsWritten` key that sidecars written before 2026-05-13 use instead
-  of `eventsInFile`.
+  poll record, including `collectionPath` and `repo`. It also names the
+  legacy `eventsWritten` key, the keys that records from earlier versions
+  can lack, and the values that a failed poll stores.
 
 ## 1.1.11 - 2026-11-30
 
