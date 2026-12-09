@@ -15,6 +15,13 @@ import {
 } from '../tools/fs-utils';
 
 /**
+ * The shape of one record in a per-day poll metadata sidecar; the typedef is
+ * defined next to `appendMetadataRecord()`.
+ *
+ * @typedef {import('../tools/fs-utils').PollMetadataRecord} PollMetadataRecord
+ */
+
+/**
  * Builds the path to the metadata sidecar of a given day.
  *
  * @param {string} collectionPath Path to events collection.
@@ -239,7 +246,8 @@ export const pollEvents = async (collectionPath, commonRequestData) => {
         }
 
         // Store metadata for diagnostics (one record per poll, append-only)
-        await appendMetadataRecord(metadataPath, {
+        /** @type {PollMetadataRecord} */
+        const pollRecord = {
             timestamp: pollTime,
             totalEvents: metadata.totalEvents,
             pagesCollected: metadata.pagesCollected,
@@ -257,7 +265,8 @@ export const pollEvents = async (collectionPath, commonRequestData) => {
             error: null,
             collectionPath,
             repo: `${commonRequestData.owner}/${commonRequestData.repo}`,
-        });
+        };
+        await appendMetadataRecord(metadataPath, pollRecord);
 
         // Return success status and metadata
         return {
@@ -275,27 +284,27 @@ export const pollEvents = async (collectionPath, commonRequestData) => {
         const rateLimitReached = error?.rateLimitReached === true;
         const rateLimitReset = error?.rateLimitReset ?? null;
         try {
-            await appendMetadataRecord(
-                getMetadataPath(collectionPath, new Date()),
-                {
-                    timestamp: new Date().toISOString(),
-                    totalEvents: 0,
-                    pagesCollected: 0,
-                    eventsInFile: 0,
-                    rateLimitRemaining: null,
-                    rateLimitReached,
-                    rateLimitReset,
-                    oldestEventAt: null,
-                    newestEventAt: null,
-                    gapSuspected: false,
-                    backfillTruncated: false,
-                    backfillBudgetExceeded: false,
-                    backfillError: null,
-                    error: message,
-                    collectionPath,
-                    repo: `${commonRequestData.owner}/${commonRequestData.repo}`,
-                },
-            );
+            const failedAt = new Date();
+            /** @type {PollMetadataRecord} */
+            const failureRecord = {
+                timestamp: failedAt.toISOString(),
+                totalEvents: 0,
+                pagesCollected: 0,
+                eventsInFile: 0,
+                rateLimitRemaining: null,
+                rateLimitReached,
+                rateLimitReset,
+                oldestEventAt: null,
+                newestEventAt: null,
+                gapSuspected: false,
+                backfillTruncated: false,
+                backfillBudgetExceeded: false,
+                backfillError: null,
+                error: message,
+                collectionPath,
+                repo: `${commonRequestData.owner}/${commonRequestData.repo}`,
+            };
+            await appendMetadataRecord(getMetadataPath(collectionPath, failedAt), failureRecord);
         } catch (metaErr) {
             // Writing error metadata failed — log and continue so the original error is still reported.
             logger.error('Failed to persist error metadata:', normalizeErrorMessage(metaErr));

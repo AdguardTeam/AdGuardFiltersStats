@@ -299,6 +299,57 @@ const removeOldFilesFromCollection = async (path, expirationDays) => {
 };
 
 /**
+ * One record of a per-day poll metadata sidecar.
+ *
+ * `pollEvents()` appends one record per poll run. A successful poll writes
+ * every field; a failed poll writes the same shape without `skippedEvents`,
+ * with `0` for the counters and `null` for the time bounds and
+ * `rateLimitRemaining`. The README metadata field table describes each value.
+ *
+ * A parser of sidecars written by an earlier version must also accept the
+ * legacy `eventsWritten` key in place of `eventsInFile` and must treat a field
+ * that version did not write as not recorded, not as `0` or `false`. The
+ * README lists the introduction date of each field.
+ *
+ * @typedef {object} PollMetadataRecord
+ * @property {string} timestamp ISO 8601 time when this poll ran.
+ * @property {number} totalEvents Events fetched from the GitHub API.
+ * @property {number} pagesCollected Number of API pages processed.
+ * @property {number} eventsInFile Unique events in the day file after
+ * deduplication, not only the events of this poll.
+ * @property {number} [skippedEvents] Events dropped from this poll because
+ * `created_at` is unreadable; absent from a failed poll's record.
+ * @property {number|null} rateLimitRemaining Remaining API requests at poll
+ * time, or `null` for a failed poll.
+ * @property {boolean} rateLimitReached `true` if the API returned a rate limit
+ * error, or if the remaining request budget fell below the warning threshold
+ * after a page request.
+ * @property {string|null} rateLimitReset ISO 8601 time when the rate limit
+ * resets, or `null` when GitHub reports no reset time.
+ * @property {string|null} oldestEventAt `created_at` of the oldest readable
+ * event of this poll, the poll `timestamp` when none is readable, or `null`
+ * for a failed poll.
+ * @property {string|null} newestEventAt `created_at` of the newest readable
+ * event of this poll, the poll `timestamp` when none is readable, or `null`
+ * for a failed poll.
+ * @property {boolean} gapSuspected `true` if no successful poll ran for longer
+ * than `POLL_GAP_THRESHOLD_MS` (a failed or budget-stopped backfill does not
+ * count) or an event-window gap is detected.
+ * @property {boolean} backfillTruncated `true` if a gap backfill stopped early
+ * (time budget or page limit).
+ * @property {boolean} backfillBudgetExceeded `true` if the time budget, rather
+ * than the page limit, stopped a backfill.
+ * @property {string|null} backfillError Error message if the backfill failed or
+ * its recovered events could not be stored, otherwise `null`.
+ * @property {string|null} error Error message if the poll failed, otherwise
+ * `null`.
+ * @property {string} collectionPath Collection directory this poll wrote to
+ * (the `COLLECTION_PATH` value).
+ * @property {string} repo Target repository in `owner/repo_name` form (the
+ * `REPO` value).
+ */
+
+/**
  * Read all metadata records from a per-day JSON file.
  * Returns an empty array if the file does not exist.
  * Migrates legacy single-object files to an array on read.
@@ -331,7 +382,7 @@ const readMetadataRecords = async (filePath) => {
  * append. Treats a corrupted file as empty (warns to stderr).
  *
  * @param {string} filePath Per-day metadata file path.
- * @param {object} record Metadata record (see PollMetadataRecord).
+ * @param {PollMetadataRecord} record Metadata record to append.
  */
 const appendMetadataRecord = async (filePath, record) => {
     await mkdir(dirname(filePath), { recursive: true });
