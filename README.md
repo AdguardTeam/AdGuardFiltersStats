@@ -220,16 +220,35 @@ on the next poll.)
 | `eventsInFile`           | Unique events in today's file after deduplication, not only the events of this poll                                              |
 | `skippedEvents`          | Events dropped from this poll because `created_at` is unreadable; the rest of `totalEvents` is written before deduplication      |
 | `pagesCollected`         | Number of API pages processed                                                                                                    |
-| `rateLimitReached`       | Whether the API rate limit was hit                                                                                               |
+| `rateLimitReached`       | `true` if the API returned a rate limit error, or if fewer than 5 API requests remained after a page request                     |
 | `rateLimitRemaining`     | Remaining API requests at poll time                                                                                              |
-| `rateLimitReset`         | ISO 8601 timestamp when the rate limit resets                                                                                    |
+| `rateLimitReset`         | ISO 8601 timestamp when the rate limit resets, or `null` when GitHub reports no reset time                                       |
 | `oldestEventAt`          | `created_at` of the oldest readable event of this poll, or the poll `timestamp` when none is readable                            |
 | `newestEventAt`          | `created_at` of the newest readable event of this poll, or the poll `timestamp` when none is readable                            |
 | `gapSuspected`           | `true` if no successful poll for >90 min (a failed or budget-stopped backfill does not count) or an event-window gap is detected |
 | `backfillTruncated`      | `true` if a gap backfill stopped early (time budget or page limit)                                                               |
 | `backfillBudgetExceeded` | `true` if the time budget, rather than the page limit, stopped a backfill                                                        |
-| `backfillError`          | Reconciliation error message if the backfill failed, otherwise `null`                                                            |
+| `backfillError`          | Error message if the backfill failed or a write of the recovered events failed, otherwise `null`                                 |
 | `error`                  | Error message if the poll failed, otherwise `null`                                                                               |
+| `collectionPath`         | Collection directory this poll wrote to (the `COLLECTION_PATH` value)                                                            |
+| `repo`                   | Target repository in `owner/repo_name` form (the `REPO` value)                                                                   |
+
+Sidecars written before 2026-05-13 use the legacy key `eventsWritten` where
+current records use `eventsInFile`. A parser that reads older sidecars must
+accept both names.
+
+Records written by an earlier version can lack keys that the table lists.
+`backfillTruncated`, `backfillBudgetExceeded`, and `backfillError` first
+appear in records dated 2026-11-13. `skippedEvents` first appears in records
+dated 2026-11-30. A parser must treat a missing key as not recorded, not as
+`0` or `false`.
+
+A failed poll's record also lacks `skippedEvents`. It records `0` for
+`totalEvents`, `pagesCollected`, and `eventsInFile`, and `null` for
+`oldestEventAt`, `newestEventAt`, and `rateLimitRemaining`. `error` holds the
+reason. When the API reports a rate limit error, `rateLimitReached` is `true`.
+`rateLimitReset` holds the reset time when the response includes one, and
+`null` otherwise: a secondary limit reports a `retry-after` time instead.
 
 The `backfillError` and `error` fields hold one line. A message that spans
 several lines is collapsed, and a message longer than 300 characters is cut.
