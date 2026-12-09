@@ -1,6 +1,6 @@
 {
     "name": "@adguard/github-stats",
-    "version": "1.1.15",
+    "version": "1.1.16",
     "author": "Adguard Software Ltd.",
     "license": "MIT",
     "scripts": {

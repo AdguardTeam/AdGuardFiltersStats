@@ -124,6 +124,50 @@ describe('pollEvents — metadata is append-only', () => {
         }
     });
 
+    it('writes a failed poll to the sidecar day of its timestamp across midnight', async () => {
+        // The failure record must read the clock once: the old code read it
+        // again for `timestamp` after it had built the sidecar path. The two
+        // reads here straddle midnight, so the old code writes day N with a
+        // `timestamp` in day N+1.
+        const RealDate = Date;
+        // Local times keep the sidecar day the same in every timezone.
+        const clockReads = [
+            new RealDate(2026, 3, 21, 23, 59, 59, 999),
+            new RealDate(2026, 3, 22, 0, 0, 0, 1),
+        ];
+        let readCount = 0;
+        const MockDate = function MockDate(...args) {
+            if (args.length > 0) {
+                return new RealDate(...args);
+            }
+            const value = clockReads[Math.min(readCount, clockReads.length - 1)];
+            readCount += 1;
+            return new RealDate(value);
+        };
+        const dateSpy = jest.spyOn(global, 'Date').mockImplementation(MockDate);
+        Object.assign(dateSpy, {
+            now: RealDate.now,
+            parse: RealDate.parse,
+            UTC: RealDate.UTC,
+        });
+        getGithubEvents.mockRejectedValueOnce(new Error('GitHub API is unavailable'));
+
+        try {
+            const dir = await mkdtemp(path.join(tmpdir(), 'poll-midnight-'));
+            const result = await pollEvents(dir, { owner: 'a', repo: 'b' });
+
+            expect(result.success).toBe(false);
+            const sidecarDay = format(clockReads[0], 'yyyy-MM-dd');
+            const parsed = JSON.parse(
+                await readFile(path.join(dir, `${sidecarDay}-metadata.json`), 'utf8'),
+            );
+            expect(parsed).toHaveLength(1);
+            expect(parsed[0].timestamp).toBe(clockReads[0].toISOString());
+        } finally {
+            dateSpy.mockRestore();
+        }
+    });
+
     it('records a rate-limited failure in the metadata', async () => {
         const error = Object.assign(
             new Error('GitHub API rate limit exceeded. Retry in 60 seconds'),
