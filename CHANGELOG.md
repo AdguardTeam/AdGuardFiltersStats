@@ -9,6 +9,14 @@ The format is based on [Keep a Changelog], and this project adheres to [Semantic
 
 ## Unreleased
 
+## 1.1.16 - 2026-12-09
+
+### Fixed
+
+- `github-poll` now reads one clock value for a failed poll's sidecar day and
+  `timestamp`. A poll that fails at midnight can no longer store a record on
+  one day with a `timestamp` from the next.
+
 ## 1.1.15 - 2026-12-09
 
 The version numbers `1.1.6`–`1.1.14` were assigned to the merges that
