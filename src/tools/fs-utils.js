@@ -309,7 +309,8 @@ const removeOldFilesFromCollection = async (path, expirationDays) => {
  * A parser of sidecars written by an earlier version must also accept the
  * legacy `eventsWritten` key in place of `eventsInFile` and must treat a field
  * that version did not write as not recorded, not as `0` or `false`. The
- * README lists the introduction date of each field.
+ * README dates the introduction of `skippedEvents`, `backfillTruncated`,
+ * `backfillBudgetExceeded`, and `backfillError`.
  *
  * @typedef {object} PollMetadataRecord
  * @property {string} timestamp ISO 8601 time when this poll ran.
