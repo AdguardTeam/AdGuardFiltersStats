@@ -233,8 +233,9 @@ Universal principles the codebase follows:
   feature modules depend on `tools/` and `publish-utils/`; never the
   reverse. Constants flow from `src/constants.js` to everyone.
 - **Explicit Boundaries** — every feature module exposes its public API
-  through an `index.js` barrel. Importers MUST go through `index.js`
-  rather than reaching into internal files.
+  through an `index` barrel: `index.js`, or `index.ts` when the module is
+  TypeScript. Importers MUST go through that barrel rather than reaching
+  into internal files.
 - **Data Flow Clarity** — events flow `GitHub API → JSONL files →
   prepare-stats → {print-stats, publish-stats}`. `prepare-stats` also reads
   commits for the reporting window from the GitHub REST commits endpoint;
@@ -306,13 +307,22 @@ conventions not covered by the linter.
   modules are not type-checked until they are migrated. Babel strips types
   for Jest and Rollup; `tsc` only type-checks. New modules and changed
   modules under `src/` SHOULD be written in TypeScript. A `.js` module stays
-  as it is until its own migration.
-- **TypeScript imports JavaScript**: A `.ts` file MUST import a `.js` module
-  only through an explicit ambient declaration in
-  [src/types/global.d.ts](./src/types/global.d.ts). Do NOT add a wildcard
-  `declare module '*.js'` block: declare the imported module path explicitly.
-  The declaration name MUST match the import specifier. Source imports use
-  extensionless specifiers, so the example in the shim has no `.js` suffix.
+  as it is until its own migration. A feature module that becomes TypeScript
+  renames its `index.js` barrel to `index.ts`; importers keep using the
+  extensionless directory specifier.
+- **TypeScript imports JavaScript**: `tsconfig.json` keeps `allowJs` false,
+  so a `.ts` file that imports a `.js` module needs a declaration. Prefer a
+  `.d.ts` file next to the JavaScript module (`src/tools/some-module.d.ts`):
+  `tsc` resolves it for a sibling import (`./some-module`) and for an import
+  from another directory (`../tools/some-module`) alike. A declaration in
+  [src/types/global.d.ts](./src/types/global.d.ts) is the fallback for a
+  module that cannot have a co-located file; its name MUST be a wildcard on
+  the trailing path segment (`declare module '*/some-module'`), because an
+  exact relative name (`'./some-module'`, `'../tools/some-module'`) is never
+  matched while the `.js` file exists. Do NOT add a wildcard
+  `declare module '*.js'` block: it types every JavaScript import as `any`
+  and hides a wrong specifier. Delete the declaration when the JavaScript
+  module moves to TypeScript.
 - **date-fns year token in keys and file names**: A day key or a file name
   MUST write the year with `yyyy`, not `yyy`. `yyy` is the three-digit-year
   token: it renders the year 999 as `999` instead of `0999`, so the reader of
@@ -403,10 +413,10 @@ conventions not covered by the linter.
   [src/tools/gh-utils.js](./src/tools/gh-utils.js)) and may export a
   constant of its own public contract (`RETRY_AFTER_HEADER` in
   [src/tools/retry-utils.js](./src/tools/retry-utils.js)).
-- **Imports**: Each feature module exposes its public surface through
-  `index.js`. Importers from outside the module MUST import from the
-  module's directory (e.g. `from './prepare-stats'`), not from internal
-  files.
+- **Imports**: Each feature module exposes its public surface through its
+  `index` barrel (`index.js`, or `index.ts` when the module is TypeScript).
+  Importers from outside the module MUST import from the module's directory
+  (e.g. `from './prepare-stats'`), not from internal files.
 - **JSDoc**: Document non-trivial functions and exported constants with
   JSDoc, following the style already present in [src/constants.js](./src/constants.js).
   TypeScript modules MAY drop the redundant `{type}` tags, but they MUST keep
