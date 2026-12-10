@@ -393,9 +393,6 @@ your latest changes.
 
 ### Debugging a Jest test in VS Code
 
-```bash
-```
-
 ```json
 {
     "type": "node",
