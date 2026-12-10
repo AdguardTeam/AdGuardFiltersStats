@@ -47,10 +47,12 @@ const config = [
         plugins: [
             nodeResolve({
                 preferBuiltins: true,
+                extensions: ['.mjs', '.js', '.json', '.node', '.ts'],
             }),
             commonjs(),
             babel({
                 babelHelpers: 'bundled',
+                extensions: ['.js', '.jsx', '.es6', '.es', '.mjs', '.ts'],
                 exclude: 'node_modules/**',
             }),
         ],
