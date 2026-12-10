@@ -513,7 +513,8 @@ vulnerabilities, supply-chain risks, and long-term maintenance cost.
 All Markdown files MUST comply with the rules defined in
 [.markdownlint.json](./.markdownlint.json). The `lint:md` script runs
 `markdownlint` over the repository's Markdown files, and `yarn lint` runs
-it together with `lint:code`; CI runs `yarn lint` on every pull request.
+it together with `lint:code` and `lint:types`; CI runs `yarn lint` on
+every pull request.
 Run `yarn lint:md` to check Markdown only; `yarn lint:md --fix` auto-fixes
 most violations. Paths excluded from the check are listed in
 [.markdownlintignore](./.markdownlintignore).

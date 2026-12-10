@@ -145,7 +145,8 @@ described above.
 - Keep changes focused; one logical change per PR.
 - Match the existing commit message style (short imperative subject).
 - Before opening a PR:
-    - Run `yarn lint` to check JavaScript, TypeScript, and Markdown style.
+    - Run `yarn lint` to lint code, type-check TypeScript, and lint
+      Markdown.
     - Run `yarn test` to ensure all tests pass.
     - Run `yarn build` to verify the bundle still produces valid
       CommonJS output (do not commit the regenerated `dist/` artifacts —
