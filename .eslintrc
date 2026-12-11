@@ -7,6 +7,13 @@
         "node": true,
         "jest": true
     },
+    "settings": {
+        "import/resolver": {
+            "node": {
+                "extensions": [".js", ".ts"]
+            }
+        }
+    },
     "rules": {
         "indent": [
             "error",
@@ -114,9 +121,33 @@
         "arrow-body-style": "off",
         "no-else-return": "off",
         "no-await-in-loop": "off",
-        "import/prefer-default-export": "off"
+        "import/prefer-default-export": "off",
+        "import/extensions": ["error", "ignorePackages", {
+            "js": "never",
+            "ts": "never"
+        }]
     },
     "parserOptions": {
         "ecmaVersion": 2020
-    }
+    },
+    "overrides": [
+        {
+            "files": ["**/*.ts"],
+            "parser": "@typescript-eslint/parser",
+            "parserOptions": {
+                "ecmaVersion": 2022,
+                "sourceType": "module"
+            },
+            "plugins": ["@typescript-eslint"],
+            "extends": ["plugin:@typescript-eslint/recommended"],
+            "rules": {
+                "no-unused-vars": "off",
+                "@typescript-eslint/no-unused-vars": ["error"],
+                "no-shadow": "off",
+                "@typescript-eslint/no-shadow": ["error"],
+                "no-use-before-define": "off",
+                "@typescript-eslint/no-use-before-define": ["error"]
+            }
+        }
+    ]
 }

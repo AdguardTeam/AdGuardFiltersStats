@@ -145,7 +145,8 @@ described above.
 - Keep changes focused; one logical change per PR.
 - Match the existing commit message style (short imperative subject).
 - Before opening a PR:
-    - Run `yarn lint` to check JavaScript and Markdown style.
+    - Run `yarn lint` to lint code, type-check TypeScript, and lint
+      Markdown.
     - Run `yarn test` to ensure all tests pass.
     - Run `yarn build` to verify the bundle still produces valid
       CommonJS output (do not commit the regenerated `dist/` artifacts —
@@ -189,12 +190,17 @@ the version.
 
 - Source under [src/](./src/) and [tests/](./tests/) is authored as ES
   Modules. Babel + Rollup transpile to CommonJS for `dist/`.
+- The TypeScript migration is incremental. New and migrated modules are
+  `.ts` and are type-checked with `yarn lint:types`. Babel strips the types
+  for Jest and Rollup. Untouched `.js` modules stay as they are until their
+  own migration.
 - Linting is the static-analysis gate: ESLint with
   `eslint-config-airbnb-base`, configured in [.eslintrc](./.eslintrc),
-  checks JavaScript. `markdownlint`, configured in
+  checks JavaScript and TypeScript. TypeScript files use
+  `@typescript-eslint/parser`. `markdownlint`, configured in
   [.markdownlint.json](./.markdownlint.json), checks Markdown.
-- There is no Prettier and no TypeScript. Match the surrounding style
-  and let the linters catch deviations.
+- There is no Prettier. Match the surrounding style and let the linters
+  catch deviations.
 - Full conventions (naming, imports, JSDoc, layered architecture, etc.)
   are documented in [AGENTS.md](./AGENTS.md#code-guidelines) — read it
   before contributing non-trivial changes.
@@ -202,21 +208,23 @@ the version.
 Useful commands:
 
 ```bash
-yarn lint           # lint JavaScript and Markdown
-yarn lint:code      # lint JavaScript only
+yarn lint           # lint code, types, and Markdown
+yarn lint:code      # lint JavaScript and TypeScript only
+yarn lint:types     # type-check TypeScript only
 yarn lint:md        # lint Markdown only
 ```
 
 Do not pass flags to `yarn lint`. Yarn appends them to the last command
-of the chain, so `yarn lint --fix` does not fix JavaScript. Use
+of the chain, so `yarn lint --fix` does not fix code. Use
 `yarn lint:code --fix` or `yarn lint:md --fix` instead.
 
 ### Testing
 
 The project uses Jest with `babel-jest`. Tests live under
-[tests/](./tests/) and mirror the `src/` layout. Static fixtures live in
-[tests/test-files/](./tests/test-files/) — reuse them where possible
-and add new fixtures rather than mutating shared ones.
+[tests/](./tests/) and mirror the `src/` layout. Tests can be `.js` or
+`.ts`; `@babel/preset-typescript` strips types from `.ts` tests. Static
+fixtures live in [tests/test-files/](./tests/test-files/) — reuse them where
+possible and add new fixtures rather than mutating shared ones.
 
 Run all tests:
 
@@ -255,8 +263,10 @@ yarn build
 ```
 
 Configuration lives in [rollup.config.js](./rollup.config.js) and
-[babel.config.js](./babel.config.js). The build doubles as a parse/type
-sanity check; treat a failed build the same as a failed lint.
+[babel.config.js](./babel.config.js). Babel strips TypeScript types with
+`@babel/preset-typescript`, and Rollup resolves `.ts` modules. The build
+doubles as a bundle sanity check; `yarn lint:types` performs the type
+check. Treat a failed build the same as a failed lint.
 
 ### Pre-commit hooks
 
@@ -268,7 +278,7 @@ yarn lint-staged
 yarn test
 ```
 
-`lint-staged` lints staged files matching `{src,tests,scripts}/**/*.js`.
+`lint-staged` lints staged files matching `{src,tests,scripts}/**/*.{js,ts}`.
 Do not bypass the hook with `git commit --no-verify` unless you have a
 specific reason and call it out in the PR description.
 
@@ -348,8 +358,8 @@ regressed.
 
 ### Adding a new test
 
-1. Create a `*.test.js` file under [tests/](./tests/) that mirrors the
-   path of the module under test.
+1. Create a `*.test.js` or `*.test.ts` file under [tests/](./tests/) that
+   mirrors the path of the module under test.
 2. Add fixtures to [tests/test-files/](./tests/test-files/) when
    helpful.
 3. Mock external boundaries with `jest.mock`.
@@ -400,7 +410,7 @@ You can also drop `debugger;` statements anywhere in `src/` or
 `tests/` — Babel preserves them.
 
 For ad-hoc logging, use `logger` from
-[src/tools/logger.js](./src/tools/logger.js) (`logger.log`,
+[src/tools/logger.ts](./src/tools/logger.ts) (`logger.log`,
 `logger.warn`, `logger.error`). The wrapper forwards to `console` and
 centralizes the `no-console` disable. A direct `console` call needs an
 inline `// eslint-disable-next-line no-console` comment at each call

@@ -49,9 +49,12 @@ It is intended to be invoked from CI (e.g. GitHub Actions — see
 
 ## Technical Context
 
-- **Language/Version**: JavaScript (ES Modules in `src/`, transpiled by Babel,
-  bundled to CommonJS in `dist/`). Targets modern Node.js (Node 22.17.0+,
-  enforced via the `engines` field in `package.json`).
+- **Language/Version**: JavaScript and TypeScript (ES Modules in `src/` and
+  `tests/`, transpiled by Babel, bundled to CommonJS in `dist/`). The
+  TypeScript migration is incremental: new and migrated modules are `.ts`,
+  and the remaining `.js` modules stay untouched until their own migration.
+  Targets modern Node.js (Node 22.17.0+, enforced via the `engines` field in
+  `package.json`).
 - **Primary Dependencies**: `@octokit/core` (GitHub REST), `@slack/web-api`
   (Slack publishing), `date-fns` (date math),
   `lodash` (utilities), `stream-json` / `stream-chain` (streaming JSONL
@@ -104,14 +107,18 @@ It is intended to be invoked from CI (e.g. GitHub Actions — see
 │   ├── publish-stats/            # Slack publishing orchestration
 │   ├── publish-utils/            # Slack client + Block Kit formatters
 │   │   └── format-utils/         # Block Kit builders, pruning
-│   └── tools/                    # Shared helpers (fs, gh, streams, print, errors, env)
+│   ├── types/                    # Ambient declarations for JS modules imported from TS
+│   └── tools/                    # Shared helpers (fs, gh, streams, print, errors, env);
+│                                 #   `error-utils.ts` and `logger.ts` are already migrated
 ├── tests/                        # Jest tests mirroring src/ layout
 │   ├── publish-utils/            # Tests for Slack block formatters
+│   ├── tools/                    # Tests for shared helpers (`.js` and `.ts`)
 │   └── test-files/               # Fixtures
 ├── stats-data/                   # Default COLLECTION_PATH (JSONL + metadata)
-├── babel.config.js               # Babel preset-env config
-├── rollup.config.js              # Bundle src/*.js → dist/ as CJS w/ shebang
-├── .eslintrc                     # ESLint (airbnb-base + project overrides)
+├── tsconfig.json                 # TypeScript config (type check only; Babel emits)
+├── babel.config.js               # Babel presets (env + TypeScript stripping)
+├── rollup.config.js              # Bundle src/* → dist/ as CJS w/ shebang
+├── .eslintrc                     # ESLint (airbnb-base + TypeScript override)
 ├── .eslintignore
 ├── .markdownlint.json            # markdownlint rules
 ├── .markdownlintignore
@@ -130,30 +137,33 @@ day-to-day work. Most scripts are plain wrappers that `npm run <script>`
 can also run, but `lint` calls `yarn` itself and needs Yarn on `PATH`, so
 match the existing tooling unless you have a reason not to.
 
-| Command            | Purpose                              |
-| ------------------ | ------------------------------------ |
-| `yarn install`     | Install dependencies                 |
-| `yarn build`       | Build CLI bundles (`src/` → `dist/`) |
-| `yarn test`        | Run unit tests                       |
-| `yarn lint`        | Lint JavaScript and Markdown         |
-| `yarn lint:code`   | Lint JavaScript with ESLint          |
-| `yarn lint:md`     | Lint Markdown with markdownlint      |
-| `yarn lint-staged` | Run lint-staged (used by Husky)      |
-| `yarn poll`        | Poll events (locally)                |
-| `yarn stats`       | Print stats (locally)                |
-| `yarn run publish` | Publish to Slack (locally)           |
+| Command            | Purpose                                  |
+| ------------------ | ---------------------------------------- |
+| `yarn install`     | Install dependencies                     |
+| `yarn build`       | Build CLI bundles (`src/` → `dist/`)     |
+| `yarn test`        | Run unit tests                           |
+| `yarn lint`        | Lint code, types, and Markdown           |
+| `yarn lint:code`   | Lint JavaScript/TypeScript with ESLint   |
+| `yarn lint:types`  | Type-check `.ts` files with `tsc`        |
+| `yarn lint:md`     | Lint Markdown with markdownlint          |
+| `yarn lint-staged` | Run lint-staged (used by Husky)          |
+| `yarn poll`        | Poll events (locally)                    |
+| `yarn stats`       | Print stats (locally)                    |
+| `yarn run publish` | Publish to Slack (locally)               |
 
-There is no separate formatter or type checker. ESLint (`airbnb-base`)
-checks JavaScript and `markdownlint` checks Markdown; `yarn build`
-(Rollup + Babel) is the closest thing to a type/parse check.
+There is no separate formatter. ESLint (`airbnb-base`) checks JavaScript and
+TypeScript, `tsc --noEmit` type-checks the TypeScript files, and
+`markdownlint` checks Markdown. `yarn build` (Rollup + Babel) strips the
+types and produces the CommonJS bundles.
 
 ## Contribution Instructions
 
 - You MUST verify your changes with the linters and the build.
 
     Use the following commands:
-    - `yarn lint` to run ESLint over `src/`, `tests/`, and config files and
-      `markdownlint` over the repository's Markdown files
+    - `yarn lint` to run ESLint over `src/`, `tests/`, and config files,
+      `tsc --noEmit` over the TypeScript files, and `markdownlint` over the
+      repository's Markdown files
     - `yarn lint:code --fix` or `yarn lint:md --fix` to auto-fix one
       linter
     - `yarn build` to ensure the Rollup bundle still produces valid
@@ -223,8 +233,9 @@ Universal principles the codebase follows:
   feature modules depend on `tools/` and `publish-utils/`; never the
   reverse. Constants flow from `src/constants.js` to everyone.
 - **Explicit Boundaries** — every feature module exposes its public API
-  through an `index.js` barrel. Importers MUST go through `index.js`
-  rather than reaching into internal files.
+  through an `index` barrel: `index.js`, or `index.ts` when the module is
+  TypeScript. Importers MUST go through that barrel rather than reaching
+  into internal files.
 - **Data Flow Clarity** — events flow `GitHub API → JSONL files →
   prepare-stats → {print-stats, publish-stats}`. `prepare-stats` also reads
   commits for the reporting window from the GitHub REST commits endpoint;
@@ -235,13 +246,13 @@ Universal principles the codebase follows:
   entirely under `publish-utils/`; aggregation under `prepare-stats/`
   knows nothing about Slack or the console.
 - **Make Invalid States Impossible** — less applicable in untyped
-  JavaScript, but enforced through small, focused functions and
+  modules, but enforced through small, focused functions and
   constants in `src/constants.js` (event types, action names, label
   names) instead of magic strings.
 - **Observability Built-in** — `github-poll` logs structured progress and
   rate-limit warnings to stdout/stderr. New long-running steps SHOULD
   log similarly through `logger` from
-  [src/tools/logger.js](./src/tools/logger.js).
+  [src/tools/logger.ts](./src/tools/logger.ts).
 - **Keep It Boring** — prefer well-understood Node patterns
   (`async/await`, plain objects) over clever or novel
   solutions.
@@ -279,17 +290,39 @@ conventions not covered by the linter.
 ### Code Quality
 
 - **Module system**: Source under `src/` and `tests/` is authored as ES
-  Modules (`import` / `export`). Babel + Rollup transpile to CommonJS for
-  the `dist/` output.
-- **Linter**: ESLint with `eslint-config-airbnb-base` checks JavaScript, and
-  `markdownlint` checks Markdown (see
-  [Markdown Formatting](#markdown-formatting)). Project-specific ESLint
-  overrides live in [.eslintrc](./.eslintrc). Do NOT relax the airbnb rules
-  globally; if a rule is genuinely wrong for a single line, use a scoped
+  Modules (`import` / `export`). TypeScript modules are also ES Modules.
+  Babel strips their types for Jest and Rollup, and Rollup transpiles the
+  result to CommonJS for the `dist/` output.
+- **Linter**: ESLint with `eslint-config-airbnb-base` checks JavaScript and
+  TypeScript, and `markdownlint` checks Markdown (see
+  [Markdown Formatting](#markdown-formatting)). TypeScript files use
+  `@typescript-eslint/parser` through an override in
+  [.eslintrc](./.eslintrc). Do NOT relax the airbnb rules globally; if a rule
+  is genuinely wrong for a single line, use a scoped
   `// eslint-disable-next-line <rule>` with a reason rather than editing
   `.eslintrc`.
-- **No formatter / no type checker**: There is no Prettier, no TypeScript.
-  Match the surrounding style; let the linters catch deviations.
+- **TypeScript (incremental)**: [tsconfig.json](./tsconfig.json) enables
+  `strict` and type-checks `.ts` files with `tsc --noEmit`
+  (`yarn lint:types`). It keeps `allowJs` and `checkJs` false: JavaScript
+  modules are not type-checked until they are migrated. Babel strips types
+  for Jest and Rollup; `tsc` only type-checks. New modules and changed
+  modules under `src/` SHOULD be written in TypeScript. A `.js` module stays
+  as it is until its own migration. A feature module that becomes TypeScript
+  renames its `index.js` barrel to `index.ts`; importers keep using the
+  extensionless directory specifier.
+- **TypeScript imports JavaScript**: `tsconfig.json` keeps `allowJs` false,
+  so a `.ts` file that imports a `.js` module needs a declaration. Prefer a
+  `.d.ts` file next to the JavaScript module (`src/tools/some-module.d.ts`):
+  `tsc` resolves it for a sibling import (`./some-module`) and for an import
+  from another directory (`../tools/some-module`) alike. A declaration in
+  [src/types/global.d.ts](./src/types/global.d.ts) is the fallback for a
+  module that cannot have a co-located file; its name MUST be a wildcard on
+  the trailing path segment (`declare module '*/some-module'`), because an
+  exact relative name (`'./some-module'`, `'../tools/some-module'`) is never
+  matched while the `.js` file exists. Do NOT add a wildcard
+  `declare module '*.js'` block: it types every JavaScript import as `any`
+  and hides a wrong specifier. Delete the declaration when the JavaScript
+  module moves to TypeScript.
 - **date-fns year token in keys and file names**: A day key or a file name
   MUST write the year with `yyyy`, not `yyy`. `yyy` is the three-digit-year
   token: it renders the year 999 as `999` instead of `0999`, so the reader of
@@ -353,7 +386,7 @@ conventions not covered by the linter.
   turns the comparison into `NaN`, which is false, so the check would pass
   without a message. Fall back to the other timestamp of the record and warn.
 - **Logging**: Use `logger` from
-  [src/tools/logger.js](./src/tools/logger.js): `logger.log` for progress,
+  [src/tools/logger.ts](./src/tools/logger.ts): `logger.log` for progress,
   `logger.warn` for recoverable issues (rate-limit warnings, missing
   optional data), and `logger.error` for fatal errors. The module wraps
   `console` and centralizes the `no-console` ESLint disable. A direct
@@ -361,7 +394,7 @@ conventions not covered by the linter.
   (`// eslint-disable-next-line no-console`) at each call site. An error
   message that reaches a log line
   or a metadata record MUST go through `normalizeErrorMessage` from
-  [src/tools/error-utils.js](./src/tools/error-utils.js): it collapses
+  [src/tools/error-utils.ts](./src/tools/error-utils.ts): it collapses
   whitespace to one line and bounds the length. A field that joins several
   reasons MUST bound each reason, not the joined text: a second pass over
   the joined string cuts the reason it holds at the end. A value that a later
@@ -380,21 +413,25 @@ conventions not covered by the linter.
   [src/tools/gh-utils.js](./src/tools/gh-utils.js)) and may export a
   constant of its own public contract (`RETRY_AFTER_HEADER` in
   [src/tools/retry-utils.js](./src/tools/retry-utils.js)).
-- **Imports**: Each feature module exposes its public surface through
-  `index.js`. Importers from outside the module MUST import from the
-  module's directory (e.g. `from './prepare-stats'`), not from internal
-  files.
+- **Imports**: Each feature module exposes its public surface through its
+  `index` barrel (`index.js`, or `index.ts` when the module is TypeScript).
+  Importers from outside the module MUST import from the module's directory
+  (e.g. `from './prepare-stats'`), not from internal files.
 - **JSDoc**: Document non-trivial functions and exported constants with
   JSDoc, following the style already present in [src/constants.js](./src/constants.js).
+  TypeScript modules MAY drop the redundant `{type}` tags, but they MUST keep
+  the descriptions and the `@param` / `@returns` text.
 
 ### Testing
 
 - **Framework**: Jest with `babel-jest`. Configuration is implicit
   (defaults from `jest`). Tests are discovered under [tests/](./tests/).
+  `@babel/preset-typescript` strips types from `.ts` tests.
 - **Layout**: Tests mirror the `src/` directory layout under `tests/`
   (e.g. `src/publish-utils/format-utils/format-repo-stat.js` →
   `tests/publish-utils/repo-stat-to-blocks.test.js`).
-- **Naming**: Test files end in `.test.js`.
+- **Naming**: Test files end in `.test.js` or `.test.ts`. A test that covers
+  a migrated module uses `.test.ts`.
 - **Fixtures**: Static input/output fixtures live under
   [tests/test-files/](./tests/test-files/). Reuse existing fixtures when
   possible; add new ones rather than mutating shared ones.
@@ -476,7 +513,8 @@ vulnerabilities, supply-chain risks, and long-term maintenance cost.
 All Markdown files MUST comply with the rules defined in
 [.markdownlint.json](./.markdownlint.json). The `lint:md` script runs
 `markdownlint` over the repository's Markdown files, and `yarn lint` runs
-it together with `lint:code`; CI runs `yarn lint` on every pull request.
+it together with `lint:code` and `lint:types`; CI runs `yarn lint` on
+every pull request.
 Run `yarn lint:md` to check Markdown only; `yarn lint:md --fix` auto-fixes
 most violations. Paths excluded from the check are listed in
 [.markdownlintignore](./.markdownlintignore).
@@ -495,5 +533,5 @@ most violations. Paths excluded from the check are listed in
   fixtures only; do not refactor through them.
 - **Husky / lint-staged**: A pre-commit hook (configured under
   [.husky/](./.husky/)) runs `lint-staged`, which lints staged
-  `{src,tests,scripts}/**/*.js` files. Do not bypass it with
+  `{src,tests,scripts}/**/*.{js,ts}` files. Do not bypass it with
   `--no-verify` unless you have a specific reason and note it in the PR.

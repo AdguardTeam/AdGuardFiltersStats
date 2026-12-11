@@ -1,6 +1,6 @@
 {
     "name": "@adguard/github-stats",
-    "version": "1.1.16",
+    "version": "1.1.17",
     "author": "Adguard Software Ltd.",
     "license": "MIT",
     "scripts": {
@@ -9,13 +9,14 @@
         "publish": "node ./dist/github-publish.js",
         "build": "rollup -c",
         "test": "jest",
-        "lint": "yarn lint:code && yarn lint:md",
-        "lint:code": "eslint --cache .",
+        "lint": "yarn lint:code && yarn lint:types && yarn lint:md",
+        "lint:code": "eslint --cache --ext .js,.ts .",
+        "lint:types": "tsc --noEmit",
         "lint:md": "markdownlint .",
         "lint-staged": "lint-staged"
     },
     "lint-staged": {
-        "{src,tests,scripts}/**/*.js": [
+        "{src,tests,scripts}/**/*.{js,ts}": [
             "eslint"
         ]
     },
@@ -36,11 +37,16 @@
         "@babel/core": "7.20.5",
         "@babel/node": "7.20.5",
         "@babel/preset-env": "7.20.2",
+        "@babel/preset-typescript": "7.29.17",
         "@rollup/plugin-babel": "6.0.4",
         "@rollup/plugin-commonjs": "28.0.3",
         "@rollup/plugin-node-resolve": "16.0.1",
+        "@types/jest": "29.5.14",
+        "@types/node": "22.20.7",
+        "@typescript-eslint/eslint-plugin": "8.75.0",
+        "@typescript-eslint/parser": "8.75.0",
         "babel-jest": "29.3.1",
-        "eslint": "8.28.0",
+        "eslint": "8.57.1",
         "eslint-config-airbnb-base": "15.0.0",
         "eslint-plugin-import": "2.26.0",
         "eslint-plugin-jsdoc": "62.9.0",
@@ -50,6 +56,7 @@
         "lint-staged": "13.1.0",
         "markdownlint": "0.40.0",
         "markdownlint-cli": "0.48.0",
-        "rollup": "4.40.1"
+        "rollup": "4.40.1",
+        "typescript": "5.9.3"
     }
 }
