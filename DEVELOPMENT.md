@@ -117,7 +117,7 @@ Rollup writes:
 - `dist/github-poll.js`
 - `dist/github-stats.js`
 - `dist/github-publish.js`
-- hashed shared chunks (e.g. `dist/fs-utils-*.js`,
+- hashed shared chunks (e.g. `dist/env-utils-*.js`,
   `dist/prepare-stats-*.js`)
 
 Do not hand-edit any file under `dist/` — re-run `yarn build` instead.
@@ -449,7 +449,7 @@ hook. Verify `.husky/pre-commit` is executable
 
 **`yarn build` fails with a Rollup chunk error**
 Stale or hand-edited files under `dist/` (especially the hashed
-`fs-utils-*.js` / `prepare-stats-*.js` chunks) can confuse incremental
+`env-utils-*.js` / `prepare-stats-*.js` chunks) can confuse incremental
 builds. Delete `dist/` and re-run `yarn build`.
 
 **Slack publish fails with `not_in_channel`**
