@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { readFileSync } from 'node:fs';
+import { DEFAULT_EXTENSIONS } from '@babel/core';
 import { babel } from '@rollup/plugin-babel';
 import { nodeResolve } from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
@@ -47,10 +48,12 @@ const config = [
         plugins: [
             nodeResolve({
                 preferBuiltins: true,
+                extensions: ['.mjs', '.js', '.json', '.node', '.ts'],
             }),
             commonjs(),
             babel({
                 babelHelpers: 'bundled',
+                extensions: [...DEFAULT_EXTENSIONS, '.ts'],
                 exclude: 'node_modules/**',
             }),
         ],

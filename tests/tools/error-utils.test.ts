@@ -30,7 +30,9 @@ describe('normalizeErrorMessage', () => {
 
     it('returns an empty string for a value without a primitive conversion', () => {
         // The helper runs inside catch blocks, so it must not throw here.
-        expect(normalizeErrorMessage(Object.create(null))).toBe('');
+        const thrownValue: unknown = Object.create(null);
+
+        expect(normalizeErrorMessage(thrownValue)).toBe('');
     });
 
     it('does not split a surrogate pair at the cut', () => {
@@ -65,7 +67,7 @@ describe('describeError', () => {
     it('names the status when the error carries only whitespace', () => {
         // A body of whitespace only normalizes to an empty string, and the next
         // poll reads a record without a reason as a success.
-        const error = Object.assign(new Error(' \r\n '), { status: 502 });
+        const error: Error & { status: number } = Object.assign(new Error(' \r\n '), { status: 502 });
 
         expect(describeError(error)).toBe('request failed (502)');
     });
